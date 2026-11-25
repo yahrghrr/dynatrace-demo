@@ -13,15 +13,55 @@
       "query": "timeseries cpu = avg(dt.host.cpu.usage)\n| fieldsAdd avg_cpu = arrayAvg(cpu)\n| fields avg_cpu",
       "visualization": "singleValue",
       "visualizationSettings": {
-        "singleValue": { "label": "Avg CPU %", "recordField": "avg_cpu", "colorThresholdTarget": "background" },
+        "singleValue": {
+          "label": "Avg CPU %",
+          "recordField": "avg_cpu",
+          "colorThresholdTarget": "background"
+        },
         "thresholds": [
-          { "id": 1, "field": "avg_cpu", "isEnabled": true, "rules": [
-            { "id": 1, "color": { "Default": "var(--dt-colors-charts-status-ideal-default, #2f6863)" }, "comparator": "<", "value": 70 },
-            { "id": 2, "color": { "Default": "var(--dt-colors-charts-status-warning-default, #eea53c)" }, "comparator": "≥", "value": 70 },
-            { "id": 3, "color": { "Default": "var(--dt-colors-charts-status-critical-default, #c4233b)" }, "comparator": "≥", "value": 90 }
-          ] }
+          {
+            "id": 1,
+            "field": "avg_cpu",
+            "isEnabled": true,
+            "rules": [
+              {
+                "id": 1,
+                "color": {
+                  "Default": "var(--dt-colors-charts-status-ideal-default, #2f6863)"
+                },
+                "comparator": "<",
+                "value": 70
+              },
+              {
+                "id": 2,
+                "color": {
+                  "Default": "var(--dt-colors-charts-status-warning-default, #eea53c)"
+                },
+                "comparator": "≥",
+                "value": 70
+              },
+              {
+                "id": 3,
+                "color": {
+                  "Default": "var(--dt-colors-charts-status-critical-default, #c4233b)"
+                },
+                "comparator": "≥",
+                "value": 90
+              }
+            ]
+          }
         ],
-        "unitsOverrides": [ { "identifier": "avg_cpu", "unitCategory": "percentage", "baseUnit": "percent", "decimals": 1, "suffix": "", "delimiter": false, "added": 1 } ]
+        "unitsOverrides": [
+          {
+            "identifier": "avg_cpu",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "added": 1
+          }
+        ]
       }
     },
     "2": {
@@ -30,7 +70,10 @@
       "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| summarize errors = count()",
       "visualization": "singleValue",
       "visualizationSettings": {
-        "singleValue": { "label": "ERROR log lines", "recordField": "errors" }
+        "singleValue": {
+          "label": "ERROR log lines",
+          "recordField": "errors"
+        }
       }
     },
     "3": {
@@ -39,7 +82,15 @@
       "query": "timeseries avg_cpu = avg(dt.host.cpu.usage), by:{dt.entity.host}\n| fieldsAdd host = entityName(dt.entity.host)\n| fieldsRemove dt.entity.host",
       "visualization": "lineChart",
       "visualizationSettings": {
-        "chartSettings": { "gapPolicy": "connect", "fieldMapping": { "timestamp": "timeframe", "leftAxisValues": ["avg_cpu"] } }
+        "chartSettings": {
+          "gapPolicy": "connect",
+          "fieldMapping": {
+            "timestamp": "timeframe",
+            "leftAxisValues": [
+              "avg_cpu"
+            ]
+          }
+        }
       }
     },
     "4": {
@@ -48,7 +99,14 @@
       "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| makeTimeseries errors = count(), by:{host.name}",
       "visualization": "barChart",
       "visualizationSettings": {
-        "chartSettings": { "fieldMapping": { "timestamp": "timeframe", "leftAxisValues": ["errors"] } }
+        "chartSettings": {
+          "fieldMapping": {
+            "timestamp": "timeframe",
+            "leftAxisValues": [
+              "errors"
+            ]
+          }
+        }
       }
     },
     "5": {
@@ -64,16 +122,106 @@
       "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| sort timestamp desc\n| fields timestamp, host.name, dt.process.name, content\n| limit 50",
       "visualization": "table",
       "visualizationSettings": {}
+    },
+    "7": {
+      "type": "data",
+      "title": "CPU trend forecast (next 24h, Davis AI)",
+      "query": "timeseries avg_cpu = avg(dt.host.cpu.usage), from:now()-7d, interval:1h",
+      "visualization": "lineChart",
+      "visualizationSettings": {
+        "chartSettings": {
+          "gapPolicy": "connect"
+        }
+      },
+      "davis": {
+        "enabled": true,
+        "davisVisualization": {
+          "isAvailable": true
+        },
+        "componentState": {
+          "selectedAnalyzerName": "dt.statistics.GenericForecastAnalyzer",
+          "inputData": {
+            "dt.statistics.GenericForecastAnalyzer": {
+              "generalParameters": {
+                "timeframe": {
+                  "startTime": "now-7d",
+                  "endTime": "now"
+                },
+                "resolveDimensionalQueryData": true,
+                "logVerbosity": "WARNING"
+              },
+              "timeSeriesData": {
+                "expression": "timeseries avg_cpu = avg(dt.host.cpu.usage), from:now()-7d, interval:1h"
+              },
+              "forecastHorizon": 24,
+              "forecastOffset": 0,
+              "coverageProbability": 0.9,
+              "nPaths": 200,
+              "applyZeroLowerBoundHeuristic": true,
+              "query": "timeseries avg_cpu = avg(dt.host.cpu.usage), from:now()-7d, interval:1h"
+            }
+          }
+        }
+      }
     }
   },
   "layouts": {
-    "0": { "x": 0,  "y": 0,  "w": 24, "h": 2 },
-    "1": { "x": 0,  "y": 2,  "w": 12, "h": 4 },
-    "2": { "x": 12, "y": 2,  "w": 12, "h": 4 },
-    "3": { "x": 0,  "y": 6,  "w": 12, "h": 7 },
-    "4": { "x": 12, "y": 6,  "w": 12, "h": 7 },
-    "5": { "x": 0,  "y": 13, "w": 24, "h": 6 },
-    "6": { "x": 0,  "y": 19, "w": 24, "h": 8 }
+    "0": {
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 2
+    },
+    "1": {
+      "x": 0,
+      "y": 2,
+      "w": 12,
+      "h": 4
+    },
+    "2": {
+      "x": 12,
+      "y": 2,
+      "w": 12,
+      "h": 4
+    },
+    "3": {
+      "x": 0,
+      "y": 6,
+      "w": 12,
+      "h": 7
+    },
+    "4": {
+      "x": 12,
+      "y": 6,
+      "w": 12,
+      "h": 7
+    },
+    "5": {
+      "x": 0,
+      "y": 20,
+      "w": 24,
+      "h": 6
+    },
+    "6": {
+      "x": 0,
+      "y": 26,
+      "w": 24,
+      "h": 8
+    },
+    "7": {
+      "x": 0,
+      "y": 13,
+      "w": 24,
+      "h": 7
+    }
   },
-  "settings": { "defaultTimeframe": { "value": { "from": "now()-2h", "to": "now()" }, "enabled": true } }
+  "settings": {
+    "defaultTimeframe": {
+      "value": {
+        "from": "now()-2h",
+        "to": "now()"
+      },
+      "enabled": true
+    }
+  }
 }
