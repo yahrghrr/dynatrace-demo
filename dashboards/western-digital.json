@@ -1,0 +1,79 @@
+{
+  "version": 19,
+  "variables": [],
+  "tiles": {
+    "0": {
+      "type": "markdown",
+      "title": "",
+      "content": "# Western Digital\nAverage host CPU usage and ERROR log activity across all monitored hosts."
+    },
+    "1": {
+      "type": "data",
+      "title": "Average CPU usage (all hosts)",
+      "query": "timeseries cpu = avg(dt.host.cpu.usage)\n| fieldsAdd avg_cpu = arrayAvg(cpu)\n| fields avg_cpu",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": { "label": "Avg CPU %", "recordField": "avg_cpu", "colorThresholdTarget": "background" },
+        "thresholds": [
+          { "id": 1, "field": "avg_cpu", "isEnabled": true, "rules": [
+            { "id": 1, "color": { "Default": "var(--dt-colors-charts-status-ideal-default, #2f6863)" }, "comparator": "<", "value": 70 },
+            { "id": 2, "color": { "Default": "var(--dt-colors-charts-status-warning-default, #eea53c)" }, "comparator": "≥", "value": 70 },
+            { "id": 3, "color": { "Default": "var(--dt-colors-charts-status-critical-default, #c4233b)" }, "comparator": "≥", "value": 90 }
+          ] }
+        ],
+        "unitsOverrides": [ { "identifier": "avg_cpu", "unitCategory": "percentage", "baseUnit": "percent", "decimals": 1, "suffix": "", "delimiter": false, "added": 1 } ]
+      }
+    },
+    "2": {
+      "type": "data",
+      "title": "Log errors (selected timeframe)",
+      "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| summarize errors = count()",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": { "label": "ERROR log lines", "recordField": "errors" }
+      }
+    },
+    "3": {
+      "type": "data",
+      "title": "Average CPU usage by host",
+      "query": "timeseries avg_cpu = avg(dt.host.cpu.usage), by:{dt.entity.host}\n| fieldsAdd host = entityName(dt.entity.host)\n| fieldsRemove dt.entity.host",
+      "visualization": "lineChart",
+      "visualizationSettings": {
+        "chartSettings": { "gapPolicy": "connect", "fieldMapping": { "timestamp": "timeframe", "leftAxisValues": ["avg_cpu"] } }
+      }
+    },
+    "4": {
+      "type": "data",
+      "title": "Log errors over time by host",
+      "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| makeTimeseries errors = count(), by:{host.name}",
+      "visualization": "barChart",
+      "visualizationSettings": {
+        "chartSettings": { "fieldMapping": { "timestamp": "timeframe", "leftAxisValues": ["errors"] } }
+      }
+    },
+    "5": {
+      "type": "data",
+      "title": "Top error sources",
+      "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| summarize errors = count(), last_seen = max(timestamp), by:{host.name, dt.process.name, log.source}\n| sort errors desc\n| limit 20",
+      "visualization": "table",
+      "visualizationSettings": {}
+    },
+    "6": {
+      "type": "data",
+      "title": "Latest error log lines",
+      "query": "fetch logs\n| filter loglevel == \"ERROR\"\n| sort timestamp desc\n| fields timestamp, host.name, dt.process.name, content\n| limit 50",
+      "visualization": "table",
+      "visualizationSettings": {}
+    }
+  },
+  "layouts": {
+    "0": { "x": 0,  "y": 0,  "w": 24, "h": 2 },
+    "1": { "x": 0,  "y": 2,  "w": 12, "h": 4 },
+    "2": { "x": 12, "y": 2,  "w": 12, "h": 4 },
+    "3": { "x": 0,  "y": 6,  "w": 12, "h": 7 },
+    "4": { "x": 12, "y": 6,  "w": 12, "h": 7 },
+    "5": { "x": 0,  "y": 13, "w": 24, "h": 6 },
+    "6": { "x": 0,  "y": 19, "w": 24, "h": 8 }
+  },
+  "settings": { "defaultTimeframe": { "value": { "from": "now()-2h", "to": "now()" }, "enabled": true } }
+}
