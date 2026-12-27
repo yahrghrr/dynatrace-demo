@@ -122,12 +122,14 @@ Done and verified in a container:
 - The load generator's rate accuracy (120 req/min at 25% target gave 120 requests at 27% errors) and spike, calm, baseline and input validation.
 - Two-user permissions (the service user vs root running `dtdemo-load`).
 - Behaviour while the app is down.
-
 - The demo store: tests, and a browser run with a stand-in for the RUM API.
 
+Verified on the owner's VM (Ubuntu 24.04, December 2026):
+- `setup.sh` end to end, both as a first install and as the update from v1 to v2, and both services after a reboot.
+- OneAgent adds the RUM script to the sign-in page, and page loads arrive in Dynatrace.
+
 Not yet verified:
-- **RUM with real sessions:** the injected script, the user ID and the location in a real tenant, and the VPN test in RUM.md.
-- **`setup.sh` has never been run end to end on a real VM,** and the reboot or auto-start behaviour is untested.
+- **RUM with signed-in sessions:** the user ID and the location in the tenant, and the VPN test in RUM.md.
 - **The DYNATRACE.md steps have never been tried in a real Dynatrace tenant.**
 - The owner's screenshot showed a service-scoped **Settings → Analyze and alert → Alerts** page. The docs only describe the Services Classic route for per-service anomaly settings, so it's unconfirmed whether that page offers the Services settings for one service.
 

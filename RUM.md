@@ -2,7 +2,7 @@
 
 The demo store at `/app` has a sign-in, so Dynatrace Real User Monitoring (RUM) can tie each session to a user ID. This guide sets that up and runs a test for the [Impossible Travel app](https://github.com/yahrghrr/dynatrace-app-impossibletravel): the same user in Malaysia and, through a VPN, in another country.
 
-> **About this guide:** the Dynatrace settings were checked against docs.dynatrace.com in December 2026. The test itself has not been run in a real tenant yet.
+> **About this guide:** the Dynatrace settings were checked against docs.dynatrace.com in December 2026. OneAgent's script and page loads were seen working in a real tenant. The VPN test itself has not been run yet.
 
 ## How the user ID gets into RUM
 
@@ -75,7 +75,7 @@ The switch **Settings → Impossible Travel login records** in the store (`/app/
 
 | Symptom | Likely cause and fix |
 |---|---|
-| The page says RUM was not found | RUM is off, the app was not restarted after OneAgent was installed, or `/ruxitagentjs_*` is blocked |
+| The page says RUM was not found | RUM is off, the app was not restarted after OneAgent was installed, or `/ruxitagentjs_*` is blocked. Check in a browser: OneAgent does not add the script for `curl`'s own User-Agent |
 | RUM is active but nothing arrives | `/rb_*` is blocked. In the browser's developer tools, look for a request whose path starts with `rb_`; new-format beacons have `pv=4` |
 | The page says "Classic only" | RUM on Grail is off for this frontend. See step 1 of the setup |
 | Everyone has the same location, or none | The proxy does not pass on the visitor's IP address, or you used a private address |
