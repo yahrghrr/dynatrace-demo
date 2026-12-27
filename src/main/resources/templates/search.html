@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Search', ~{::section})}">
+<body>
+<section>
+  <p>Each search takes 3 seconds on purpose.</p>
+  <form class="row" method="get" action="/app/search">
+    <input name="q" aria-label="Search products" maxlength="64" th:value="${q}" required>
+    <button>Search</button>
+  </form>
+  <p th:if="${results != null and results.isEmpty()}">Nothing found.</p>
+  <ul th:if="${results != null and !results.isEmpty()}">
+    <li th:each="p : ${results}" th:text="${p.name + ' - RM ' + p.price}">Product</li>
+  </ul>
+</section>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Settings', ~{::section})}">
+<body>
+<section>
+  <p class="note" th:if="${param.trip}">Two sample logins written: Kuala Lumpur, then São Paulo.</p>
+  <div class="card stack">
+    <h2>Impossible Travel login records</h2>
+    <p>Now: <strong id="records-state" th:text="${recordsOn} ? 'On' : 'Off'">Off</strong></p>
+    <p>Keep this off to test detection from RUM alone. While it is on, every sign-in attempt by any user is written to
+      <code>/var/log/dynatrace-demo/login.log</code> with its IP address. It goes back to off when the app restarts.</p>
+    <form method="post" action="/app/settings/login-records">
+      <input type="hidden" name="enabled" th:value="${!recordsOn}">
+      <button th:text="${recordsOn} ? 'Turn off' : 'Turn on'">Turn on</button>
+    </form>
+  </div>
+  <div class="card stack" th:if="${recordsOn}">
+    <h2>Sample trip</h2>
+    <p>Writes two invented logins for <strong th:text="${session.user}">user</strong>, in Kuala Lumpur and São Paulo, a moment apart.</p>
+    <form method="post" action="/app/settings/sample-trip"><button>Write sample trip</button></form>
+  </div>
+</section>
+</body>
+</html>

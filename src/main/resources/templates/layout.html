@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title th:text="${title} + ' - DTDemo Store'">DTDemo Store</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/app/assets/store.css">
+  <script src="/app/assets/rum.js" defer></script>
+</head>
+<!-- rum.js reads data-user and passes it to Dynatrace RUM as the user ID -->
+<body th:attr="data-user=${session?.user}">
+<header>
+  <a class="brand" href="/app">DTDemo Store</a>
+  <nav th:if="${session?.user != null}">
+    <a href="/app/products">Products</a>
+    <a href="/app/orders">Orders</a>
+    <a href="/app/search">Search (slow)</a>
+    <a href="/app/report">Sales report (error)</a>
+    <a href="/app/settings">Settings</a>
+  </nav>
+  <form th:if="${session?.user != null}" id="logout" method="post" action="/app/logout">
+    <span th:text="${session.user}">user</span>
+    <button class="plain">Sign out</button>
+  </form>
+</header>
+<main>
+  <h1 th:text="${title}">Title</h1>
+  <div th:replace="${content}"></div>
+</main>
+<footer>
+  <span>Test application. Nothing here is a real shop.</span>
+  <span id="rum">Dynatrace RUM: checking</span>
+</footer>
+</body>
+</html>

@@ -21,6 +21,24 @@
         </encoder>
     </appender>
 
+    <!-- Login records for the Impossible Travel log scenario: one JSON object per line,
+         written only while the switch on /app/settings is on. The message must stay pure
+         JSON, because the detector's example queries parse the whole line. -->
+    <appender name="LOGIN_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>/var/log/dynatrace-demo/login.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>/var/log/dynatrace-demo/login.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>7</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="login-records" level="INFO" additivity="false">
+        <appender-ref ref="LOGIN_FILE"/>
+    </logger>
+
     <!-- Root logger: write INFO+ to both console and file -->
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

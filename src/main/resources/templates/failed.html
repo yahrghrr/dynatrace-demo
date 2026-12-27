@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Something went wrong', ~{::section})}">
+<body>
+<section>
+  <p class="note bad">The page failed with HTTP <strong th:text="${status}">500</strong>.</p>
+  <p th:if="${status == 500}">On the sales report this is deliberate: it divides by zero so that Dynatrace records a failed request.</p>
+  <p><a href="/app">Back to home</a></p>
+</section>
+</body>
+</html>

@@ -4,12 +4,13 @@ Author: **Sam JD**
 
 > Intended for demos and testing, not for production use.
 
-A small Spring Boot 3 (Java 17) web app for demonstrating **Dynatrace** monitoring. It exposes two endpoints:
+A small Spring Boot 3 (Java 17) web app for demonstrating **Dynatrace** monitoring. It has two endpoints for simple traffic, and a small demo store that test users sign in to:
 
 | Endpoint      | Behaviour                                                                 | HTTP |
 |---------------|---------------------------------------------------------------------------|------|
 | `GET /normal` | Successful transaction, returns JSON                                      | 200  |
 | `GET /error`  | Divides by zero, logs an `ERROR` with stack trace, and fails the request with `ArithmeticException` | 500  |
+| `/app`        | Demo store with a sign-in, so Dynatrace RUM can track a user ID (see [section 3](#3-demo-store)) | 200 |
 
 Dynatrace OneAgent picks up the failed `/error` requests as service failures, records the exception in the PurePath, and Log Monitoring sees the `ERROR` lines in `/var/log/dynatrace-demo/application.log`.
 
@@ -26,9 +27,10 @@ dtdemo-load calm           # back to normal
 ├── setup.sh                         # one-shot install on a VM (build + systemd service)
 ├── uninstall.sh                     # removes the services
 ├── DYNATRACE.md                     # how to get Davis to open Problem cards from /error
+├── RUM.md                           # user IDs in RUM and the impossible travel test
 ├── deploy/
 │   ├── dynatrace-demo.service       # systemd unit for the app (auto-start on boot)
-│   ├── dynatrace-demo.env           # -> /etc/default/dynatrace-demo (JAVA_OPTS, SERVER_PORT)
+│   ├── dynatrace-demo.env           # -> /etc/default/dynatrace-demo (JAVA_OPTS, SERVER_PORT, DEMO_USERS, DEMO_PASSWORD)
 │   ├── dynatrace-demo-loadgen.service  # systemd unit for the load generator (auto-start on boot)
 │   └── dynatrace-demo-loadgen.env      # -> /etc/default/dynatrace-demo-loadgen (baseline load)
 ├── scripts/
@@ -36,9 +38,11 @@ dtdemo-load calm           # back to normal
 │   ├── dtdemo-load                  # CLI: status / spike / calm / baseline ... (installed to /usr/local/bin)
 │   └── trigger.sh                   # ad-hoc calls to /normal and /error
 └── src/main/
-    ├── java/com/demo/DynatraceDemoApplication.java
+    ├── java/com/demo/DynatraceDemoApplication.java   # /normal and /error
+    ├── java/com/demo/store/         # the demo store under /app
     └── resources/
         ├── application.properties
+        ├── templates/, static/      # the store's pages, styles and RUM script
         └── logback-spring.xml       # console + /var/log/dynatrace-demo/application.log
 ```
 
@@ -209,7 +213,30 @@ Notes:
 
 ---
 
-## 3. Auto-start on VM boot
+## 3. Demo store
+
+Open `http://<vm-ip>:8080/app` and sign in as `aisha`, `ben`, `chong`, `devi` or `emma`. They share one password, which `setup.sh` generates on the VM. To see it:
+
+```bash
+sudo grep DEMO_ /etc/default/dynatrace-demo
+```
+
+To change the users or the password, edit that file and run `sudo systemctl restart dynatrace-demo`.
+
+| Page | What it does |
+|---|---|
+| `/app/products`, `/app/orders` | Normal pages. **Buy** sends a form and adds an order |
+| `/app/search` | Every search takes 3 seconds |
+| `/app/report` | Always divides by zero and returns HTTP 500 |
+| `/app/settings` | Switch for Impossible Travel login records, **off** by default |
+
+Each page tells Dynatrace RUM who is signed in, and shows at the bottom whether that worked. **[RUM.md](RUM.md)** covers the RUM settings and how to test impossible travel with a VPN.
+
+The load generator does not use the store. Orders are kept in memory and disappear at sign-out.
+
+---
+
+## 4. Auto-start on VM boot
 
 `setup.sh` runs `systemctl enable` for both `dynatrace-demo` (the app) and `dynatrace-demo-loadgen` (the load generator); the load generator starts after the app. `systemctl enable dynatrace-demo` hooks the service into `multi-user.target`, so the app starts automatically every time the VM boots. The unit also:
 - waits for `network-online.target`
@@ -251,7 +278,7 @@ dtdemo-load status
 | Disable auto-start | `sudo systemctl disable dynatrace-demo` |
 | App log file | `tail -f /var/log/dynatrace-demo/application.log` |
 | systemd journal | `journalctl -u dynatrace-demo -f` |
-| Change JVM opts / port | edit `/etc/default/dynatrace-demo`, then `sudo systemctl restart dynatrace-demo` |
+| Change JVM opts / port / test users | edit `/etc/default/dynatrace-demo`, then `sudo systemctl restart dynatrace-demo` |
 | Load generator | `dtdemo-load status\|spike\|calm\|stop\|start` (see section 2) |
 | Load generator journal | `dtdemo-load logs` or `journalctl -u dynatrace-demo-loadgen -f` |
 | Remove everything | `sudo bash uninstall.sh` |
@@ -260,7 +287,7 @@ The app log rotates daily and keeps 7 days.
 
 ---
 
-## 4. Run locally (without installing)
+## 5. Run locally (without installing)
 
 You need Java 17+ and Maven:
 
@@ -269,10 +296,10 @@ sudo mkdir -p /var/log/dynatrace-demo && sudo chown $USER /var/log/dynatrace-dem
 ```
 
 ```bash
-mvn spring-boot:run
+DEMO_PASSWORD=choose-one mvn spring-boot:run
 ```
 
-Then open http://localhost:8080/normal or http://localhost:8080/error.
+Then open http://localhost:8080/normal, http://localhost:8080/error or http://localhost:8080/app. Without `DEMO_PASSWORD`, nobody can sign in to the store.
 
 ---
 

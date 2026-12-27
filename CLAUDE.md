@@ -4,7 +4,7 @@ Claude Code reads this file at the start of every session. It records what the p
 
 ## What this project is
 
-A small **Spring Boot 3 / Java 17** web app for demonstrating **Dynatrace** (OneAgent, Davis AI problem detection, log monitoring). It runs on a Linux VM as a systemd service and has two endpoints:
+A small **Spring Boot 3 / Java 17** web app for demonstrating **Dynatrace** (OneAgent, Davis AI problem detection, log monitoring). It runs on a Linux VM as a systemd service. Since v2 it also has a demo store with a sign-in under `/app`. The two original endpoints:
 
 | Endpoint | Behaviour |
 |---|---|
@@ -20,19 +20,24 @@ A **load generator** service runs alongside it and sends steady `/normal` and `/
 
 ```
 pom.xml                               Spring Boot 3.2.5 parent, Java 17, spring-boot-starter-web
-src/main/java/com/demo/DynatraceDemoApplication.java   the whole app (@RestController: /normal, /error)
+src/main/java/com/demo/DynatraceDemoApplication.java   /normal and /error (unchanged since v1)
+src/main/java/com/demo/store/        the demo store: StoreController (pages), DemoUsers (sign-in), LoginRecords (login.log), StoreConfig (sign-in check, error page)
+src/main/resources/templates/        Thymeleaf pages, all through layout.html
+src/main/resources/static/app/assets/  store.css, rum.js (sends the user ID to RUM)
+src/test/java/com/demo/              tests on a real port, no /var/log needed
 src/main/resources/application.properties   port 8080, error details on, server.error.path=/internal-error, graceful shutdown
 src/main/resources/logback-spring.xml       console + /var/log/dynatrace-demo/application.log (daily rotation, 7 days)
 setup.sh          one-shot VM installer (see below). Run: sudo bash setup.sh
 uninstall.sh      removes both services, configs, /opt/dynatrace-demo, the user, and the dtdemo-load symlink (keeps logs)
 deploy/dynatrace-demo.service           systemd unit for the app
-deploy/dynatrace-demo.env               -> /etc/default/dynatrace-demo (JAVA_OPTS, SERVER_PORT)
+deploy/dynatrace-demo.env               -> /etc/default/dynatrace-demo (JAVA_OPTS, SERVER_PORT, DEMO_USERS, DEMO_PASSWORD)
 deploy/dynatrace-demo-loadgen.service   systemd unit for the load generator
 deploy/dynatrace-demo-loadgen.env       -> /etc/default/dynatrace-demo-loadgen (BASE_URL, REQUESTS_PER_MIN=60, ERROR_PCT=2)
 scripts/loadgen.sh    load generator loop (run by the loadgen service)
 scripts/dtdemo-load   control CLI, installed to /usr/local/bin/dtdemo-load
 scripts/trigger.sh    one-off traffic: normal|error|both|mix|loop|baseline|storm
 README.md         deploy, trigger, load generator, boot behaviour, troubleshooting
+RUM.md            user IDs in RUM, the impossible travel test, login records
 DYNATRACE.md      how to get Davis to open a Problem card from /error (checked against docs.dynatrace.com)
 ```
 
@@ -48,6 +53,12 @@ DYNATRACE.md      how to get Davis to open a Problem card from /error (checked a
 7. Waits up to 60 s for `/normal` to respond.
 8. Keeps any existing `/etc/default/*` files, so local edits survive a redeploy.
 9. `LOADGEN=0` installs the generator but doesn't enable it, and `PORT=` overrides the port.
+
+**Demo store** (`/app`, v2):
+- **Sign-in:** users come from `DEMO_USERS` and share `DEMO_PASSWORD`, which `setup.sh` generates once in `/etc/default/dynatrace-demo` (mode 0640). With no password, nobody can sign in. Never put a default password in this public repo.
+- **RUM:** OneAgent injects the RUM JavaScript. `rum.js` calls `identifyUser` on every signed-in page through both APIs (`dynatrace` and `dtrum`), and `dtrum.endSession()` at sign-out.
+- **`/app/report`** always divides by zero and gives HTTP 500. The exception is not handled, so OneAgent sees it.
+- **Login records:** the switch on `/app/settings` is in memory only, so it is **off after every restart**, on purpose: the owner wants to test RUM-only detection first. Field names in `login.log` match the example queries in `yahrghrr/dynatrace-app-impossibletravel`; keep them in step.
 
 **Units:** both run as `dynatrace-demo` (not root), with `Restart=always` and `After=network-online.target`. The app unit runs `java $JAVA_OPTS -jar …` and has `SuccessExitStatus=143`.
 
@@ -72,6 +83,7 @@ Commands that change state re-run themselves through `sudo`. For testing outside
 ## Key decisions and gotchas (don't undo these)
 
 - **`server.error.path=/internal-error` is required.** Spring Boot's built-in error page defaults to `/error` and collides with the app's own `GET /error`. Without this setting the handler ran twice per request, the exception was logged twice, and the client got a Tomcat HTML stack-trace page plus an "Exception Processing ErrorPage" log entry. With it, `/error` returns a clean JSON 500 and logs once.
+- **The store's error page covers `/app/` only.** Don't add `templates/error.html`: Spring Boot would then use it for `/error` in a browser too.
 - **The background errors are deliberate.** The baseline sends about 2% errors, roughly 1 per minute. The alert thresholds in DYNATRACE.md sit above that:
   - fixed failure rate **10%**
   - custom alert **> 10 failures/min**
@@ -95,8 +107,10 @@ Commands that change state re-run themselves through `sudo`. For testing outside
 
 ## Testing (what can and can't be done in a cloud container)
 
-- `mvn -q clean package -DskipTests` builds `target/dynatrace-demo-1.0.0.jar`. Java and Maven are usually preinstalled.
-- To run the app: `mkdir -p /var/log/dynatrace-demo && java -jar target/dynatrace-demo-1.0.0.jar &`, then `curl localhost:8080/normal` (200) and `curl localhost:8080/error` (JSON 500).
+- `mvn -q clean package -DskipTests` builds `target/dynatrace-demo-2.0.0.jar`. Java and Maven are usually preinstalled.
+- `mvn -q clean package` also runs the tests, in a few seconds.
+- To sign in to `/app` locally, set `DEMO_PASSWORD` when starting the app.
+- To run the app: `mkdir -p /var/log/dynatrace-demo && java -jar target/dynatrace-demo-2.0.0.jar &`, then `curl localhost:8080/normal` (200) and `curl localhost:8080/error` (JSON 500).
 - To try the load generator without systemd, set `LOADGEN_CONF`, `LOADGEN_STATE_DIR` (and `LOADGEN_NO_SUDO=1` if not root) to scratch paths. Run `scripts/loadgen.sh` in the background and drive it with `scripts/dtdemo-load`.
 - **Cloud containers have no systemd and no Docker daemon,** so `setup.sh` and boot-time start can't be tested end to end here. Verify the pieces separately and say so.
 
@@ -109,7 +123,10 @@ Done and verified in a container:
 - Two-user permissions (the service user vs root running `dtdemo-load`).
 - Behaviour while the app is down.
 
+- The demo store: tests, and a browser run with a stand-in for the RUM API.
+
 Not yet verified:
+- **RUM with real sessions:** the injected script, the user ID and the location in a real tenant, and the VPN test in RUM.md.
 - **`setup.sh` has never been run end to end on a real VM,** and the reboot or auto-start behaviour is untested.
 - **The DYNATRACE.md steps have never been tried in a real Dynatrace tenant.**
 - The owner's screenshot showed a service-scoped **Settings → Analyze and alert → Alerts** page. The docs only describe the Services Classic route for per-service anomaly settings, so it's unconfirmed whether that page offers the Services settings for one service.
@@ -129,3 +146,4 @@ Other branches on the remote, `claude/blissful-maxwell-3la93g` and `claude/cleve
 6. Checked DYNATRACE.md against docs.dynatrace.com and corrected it.
 7. Added Sam JD as author.
 8. Added this CLAUDE.md.
+9. v2.0.0: added the demo store with sign-in, RUM user ID, a page that divides by zero, and the login records switch. Added RUM.md.

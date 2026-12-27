@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Sign in', ~{::section})}">
+<body>
+<section>
+  <p class="note bad" th:if="${param.failed}">Wrong username or password.</p>
+  <p class="note" th:if="${param.signedout}">You are signed out.</p>
+  <p class="note bad" th:unless="${canSignIn}">Sign-in is off because DEMO_PASSWORD is not set on the server.</p>
+  <form class="card stack" method="post" action="/app/login">
+    <label>Username <input name="username" maxlength="64" autocomplete="username" autocapitalize="none" required autofocus></label>
+    <label>Password <input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+  </form>
+</section>
+</body>
+</html>

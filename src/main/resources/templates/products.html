@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Products', ~{::section})}">
+<body>
+<section>
+  <div class="grid">
+    <form class="card" method="post" action="/app/orders" th:each="p : ${products}">
+      <strong th:text="${p.name}">Product</strong>
+      <span th:text="${'RM ' + p.price}">RM 0</span>
+      <input type="hidden" name="product" th:value="${p.id}">
+      <button>Buy</button>
+    </form>
+  </div>
+</section>
+</body>
+</html>

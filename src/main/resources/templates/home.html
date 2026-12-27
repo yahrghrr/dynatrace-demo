@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Home', ~{::section})}">
+<body>
+<section>
+  <p>Signed in as <strong th:text="${session.user}">user</strong>. Orders in this session: <strong th:text="${orderCount}">0</strong>.</p>
+  <div class="grid">
+    <a class="card" href="/app/products"><strong>Products</strong><span>A normal page. Buy something to send a form.</span></a>
+    <a class="card" href="/app/orders"><strong>Orders</strong><span>A normal page that lists what you bought.</span></a>
+    <a class="card" href="/app/search"><strong>Search</strong><span>Always takes 3 seconds.</span></a>
+    <a class="card" href="/app/report"><strong>Sales report</strong><span>Always divides by zero and returns HTTP 500.</span></a>
+  </div>
+</section>
+</body>
+</html>
