@@ -60,7 +60,7 @@ class DynatraceDemoApplicationTests {
         for (String path : List.of("/app", "/app/products", "/app/report", "/app/settings")) {
             ResponseEntity<String> response = get(path, null);
             assertThat(response.getStatusCode().value()).as(path).isEqualTo(302);
-            assertThat(response.getHeaders().getLocation().getPath()).isEqualTo("/app/login");
+            assertThat(response.getHeaders().getLocation()).hasToString("/app/login");
         }
         post("/app/settings/login-records", null, "enabled", "true");
         assertThat(loginRecords.isEnabled()).isFalse();
